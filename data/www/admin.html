@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>System Admin</title><link rel="stylesheet" href="/style.css"></head>
+<body><div class="wrap">
+<span class="dev">System Admin</span>
+<div class="panel">
+ <section id="login">
+  <div class="card"><h2>Sign in</h2>
+   <label for="lu">User name</label><input id="lu" autocomplete="username">
+   <label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password">
+   <button class="b" id="lgo">Login</button><div class="msg" id="lmsg"></div>
+  </div>
+ </section>
+
+ <section id="main" class="hide">
+  <div class="tabs" id="tabs">
+   <button data-t="mqtt" class="on">MQTT data setting</button>
+   <button data-t="sens">Sensor data</button>
+   <button data-t="fw">Firmware update</button>
+   <button data-t="reset">Reset all</button>
+  </div>
+
+  <section id="t-mqtt">
+   <div class="card"><h2>MQTT CONNECTION SETTINGS</h2>
+    <p class="t">Default MQTT data</p>
+    <div class="row"><span>Base URL</span><span id="dh">-</span></div>
+    <div class="row"><span>Port</span><span id="dp">-</span></div>
+   </div>
+   <div class="card"><h2>If you want to modify</h2>
+    <label for="mh">Base URL</label><input id="mh" maxlength="64" placeholder="broker.example.com">
+    <label for="mp">Port</label><input id="mp" type="number" min="1" max="65535" placeholder="1883">
+    <p class="t">The device token is configured in firmware/src/config.h. MQTT uses plaintext port 1883.</p>
+    <button class="b" id="m-save">Update</button>
+    <button class="b g" id="m-def">Use defaults</button>
+    <div class="msg" id="m-msg"></div>
+   </div>
+   <div class="card"><h2>Current settings</h2>
+    <div class="row"><span>Base URL</span><span id="ch">-</span></div>
+    <div class="row"><span>Port</span><span id="cp">-</span></div>
+    <div class="row"><span>Source</span><span id="cs">-</span></div>
+   </div>
+  </section>
+
+  <section id="t-sens" class="hide">
+   <div class="card"><h2>Sensor Data</h2>
+    <div class="row"><span>sensor1</span><span id="s1">-</span></div>
+    <div class="row"><span>sensor2</span><span id="s2">-</span></div>
+    <div class="row"><span>sensor3</span><span id="s3">-</span></div>
+    <div class="row"><span>sensor4</span><span id="s4">-</span></div>
+    <div class="row"><span>sensor5</span><span id="s5">-</span></div>
+   </div>
+   <div class="card"><h2>Actuator Control</h2>
+    <div class="row"><span>Current state</span><span id="act">-</span></div>
+    <button class="b" id="act-on">Turn ON</button>
+    <button class="b g" id="act-off">Turn OFF</button>
+   </div>
+   <div class="card"><h2>Sensor card interval</h2>
+    <label for="iv">Publish interval (seconds)</label><input id="iv" type="number" min="1" max="3600">
+    <button class="b" id="iv-save">Update</button>
+    <div class="msg" id="iv-msg"></div>
+    <div class="row"><span>Current interval</span><span id="ivc">-</span></div>
+   </div>
+  </section>
+
+  <section id="t-fw" class="hide">
+   <div class="card"><h2>Firmware update (admin only)</h2>
+    <div class="row"><span>Current version</span><span id="fv">-</span></div>
+    <p class="t">Checks the FOTA server now instead of waiting for the periodic check.</p>
+    <button class="b" id="fw-check">Check for updates now</button>
+    <div class="msg" id="fw-msg"></div>
+   </div>
+   <div class="card"><h2>Upload a .bin file</h2>
+    <p class="t">Bypasses the FOTA server. No integrity check is done on this path; only use files you trust.</p>
+    <label for="fw-ver">Version label for this upload</label>
+    <input id="fw-ver" maxlength="15" placeholder="1.0.2">
+    <label for="fw-file">Firmware file (.bin)</label>
+    <input id="fw-file" type="file" accept=".bin">
+    <button class="b" id="fw-up">Upload &amp; flash</button>
+    <div class="msg" id="up-msg"></div>
+   </div>
+  </section>
+
+  <section id="t-reset" class="hide">
+   <div class="card"><h2>Reset all</h2>
+    <p class="t">Erases the saved Wi-Fi, user details, MQTT and interval settings, then restarts the device.</p>
+    <button class="b r" id="reset">Reset all</button><div class="msg" id="r-msg"></div>
+   </div>
+  </section>
+ </section>
+</div>
+<div class="foot"><div class="lbl">AP Mode exit — <span id="left">--:--</span></div><button id="exit">Exit from AP mode</button></div>
+</div><script src="/admin.js"></script></body></html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Device setup</title><link rel="stylesheet" href="/style.css"></head>
+<body><div class="wrap">
+<span class="dev" id="dev">Device</span>
+<div class="panel">
+ <div class="tabs" id="tabs">
+  <button data-t="wifi" class="on">Wifi</button>
+  <button data-t="user">User information</button>
+  <button data-t="sens">Sensor data</button>
+ </div>
+
+ <section id="t-wifi">
+  <div class="card" id="wf-form">
+   <h2>Wi-Fi Network</h2>
+   <label for="nets">Available Networks</label>
+   <select id="nets"><option value="">Scanning…</option></select>
+   <label for="ssid">Wi-Fi Name (SSID)</label>
+   <input id="ssid" maxlength="32" placeholder="Your Wi-Fi network name" autocomplete="off">
+   <label for="pass">Password</label>
+   <div class="password-field">
+    <input id="pass" type="password" maxlength="63" placeholder="Wi-Fi password" autocomplete="off">
+    <button class="password-toggle" type="button" data-password-toggle="pass" aria-label="Show password" aria-pressed="false">
+     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+   </div>
+   <button class="b" id="wf-save">Save</button>
+   <button class="b g" id="wf-rescan">Rescan networks</button>
+   <button class="b g hide" id="wf-cancel">Cancel</button>
+   <div class="msg" id="wf-msg"></div>
+  </div>
+  <div class="card hide" id="wf-view">
+   <h2>Wifi details</h2>
+   <div class="row"><span>SSID</span><span id="v-ssid">-</span></div>
+   <div class="row"><span>RSSI</span><span id="v-rssi">-</span></div>
+   <div class="row"><span>MAC address</span><span id="v-mac">-</span></div>
+   <div class="row"><span>Connected time</span><span id="v-since">-</span></div>
+   <button class="b g" id="wf-edit">Change Wi-Fi</button>
+  </div>
+ </section>
+
+ <section id="t-user" class="hide">
+  <div class="card" id="us-form">
+   <h2>Your Details</h2>
+   <label for="name">Name</label><input id="name" maxlength="40" placeholder="Full name">
+   <label for="email">Email</label><input id="email" type="email" maxlength="64" placeholder="you@example.com">
+   <label for="mobile">Mobile</label><input id="mobile" type="tel" maxlength="16" placeholder="Phone number">
+   <button class="b" id="us-save">Save</button>
+   <button class="b g hide" id="us-cancel">Cancel</button>
+   <div class="msg" id="us-msg"></div>
+  </div>
+  <div class="card hide" id="us-view">
+   <h2>User Details</h2>
+   <div class="row"><span>Name</span><span id="u-name">-</span></div>
+   <div class="row"><span>Email</span><span id="u-email">-</span></div>
+   <div class="row"><span>Mobile no</span><span id="u-mobile">-</span></div>
+   <div class="row"><span>Saved at</span><span id="u-ts">-</span></div>
+   <button class="b g" id="us-edit">Edit</button>
+  </div>
+ </section>
+
+ <section id="t-sens" class="hide">
+  <div class="card"><h2>Sensor Data</h2>
+   <div class="row"><span>sensor1</span><span id="s1">-</span></div>
+   <div class="row"><span>sensor2</span><span id="s2">-</span></div>
+   <div class="row"><span>sensor3</span><span id="s3">-</span></div>
+   <div class="row"><span>sensor4</span><span id="s4">-</span></div>
+   <div class="row"><span>sensor5</span><span id="s5">-</span></div>
+  </div>
+  <div class="card"><h2>Actuator Control</h2>
+   <div class="row"><span>Current state</span><span id="act">-</span></div>
+   <button class="b" id="act-on">Turn ON</button>
+   <button class="b g" id="act-off">Turn OFF</button>
+  </div>
+ </section>
+</div>
+<div class="foot"><div class="lbl">AP Mode exit — <span id="left">--:--</span></div><button id="exit">Exit from AP mode</button></div>
+</div><script src="/app.js"></script></body></html>
