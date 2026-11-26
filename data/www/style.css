@@ -47,6 +47,12 @@ h2{font-size:16px;margin:0 0 8px}
 p.t{margin:0 0 10px;color:var(--mut);font-size:14px}
 label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 input,select{width:100%;padding:10px;border:1px solid #cfd6de;border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+.password-field{position:relative}
+.password-field input{padding-right:44px}
+.password-toggle{position:absolute;top:50%;right:5px;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:6px;border:0;border-radius:6px;background:transparent;color:var(--mut);cursor:pointer}
+.password-toggle:hover{background:var(--soft);color:var(--ink)}
+.password-toggle:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.password-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border:0}
 .row span:first-child{color:var(--mut)}

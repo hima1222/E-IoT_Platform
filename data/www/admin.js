@@ -2,6 +2,12 @@
 const $=id=>document.getElementById(id);
 const show=(id,on)=>$(id).classList.toggle('hide',!on);
 const msg=(id,t,ok)=>{const e=$(id);e.textContent=t;e.className='msg '+(ok?'ok':'bad')};
+document.querySelectorAll('[data-password-toggle]').forEach(button=>button.onclick=()=>{
+  const input=$(button.dataset.passwordToggle),visible=input.type==='password';
+  input.type=visible?'text':'password';
+  button.setAttribute('aria-label',visible?'Hide password':'Show password');
+  button.setAttribute('aria-pressed',String(visible));
+});
 let tk='';try{tk=sessionStorage.getItem('tk')||''}catch(e){}
 async function api(url,body){
   const o={headers:{'X-Token':tk}};

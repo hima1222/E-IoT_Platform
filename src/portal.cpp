@@ -40,6 +40,12 @@ char     adminToken[17] = {0};    // 16 hex chars, new on every login
 uint32_t lastActionAt  = 0;       // millis() of the last user action (drives the 15-min timeout)
 bool     exitRequested  = false;  // set inside handlers, acted on in loop() — closing the AP
 bool     resetRequested = false;  // from inside a handler would free the server we are running in
+bool     fwRestartRequested = false;
+uint32_t fwRestartAt = 0;
+String   fwUploadVersion;
+String   fwUploadError;
+bool     fwUploadStarted = false;
+bool     fwUploadComplete = false;
 
 // ---- WiFi connect requested from the Wifi tab (or BLE) ----
 enum : uint8_t { WS_IDLE, WS_CONNECTING, WS_OK, WS_FAIL };
@@ -455,6 +461,90 @@ void hFwCheck() {
     sendOk(202, "{\"started\":1}");
 }
 
+bool fwUploadAuthorized() {
+    return adminUnlocked && adminLoggedIn && srv().hasHeader("X-Token") &&
+           strcmp(srv().header("X-Token").c_str(), adminToken) == 0;
+}
+
+bool validFirmwareVersion(const String &version) {
+    if (version.length() == 0 || version.length() > 15) return false;
+    for (size_t i = 0; i < version.length(); i++) {
+        char c = version[i];
+        if (!(isalnum((unsigned char)c) || c == '.' || c == '_' || c == '-')) return false;
+    }
+    return true;
+}
+
+void hFwUploadData() {
+    HTTPUpload &upload = srv().upload();
+    if (upload.status == UPLOAD_FILE_START) {
+        String filename(upload.filename);
+        filename.toLowerCase();
+        fwUploadVersion = srv().arg("v");
+        fwUploadError = "";
+        fwUploadStarted = false;
+        fwUploadComplete = false;
+
+        if (!fwUploadAuthorized()) {
+            fwUploadError = "login required";
+        } else if (!validFirmwareVersion(fwUploadVersion)) {
+            fwUploadError = "invalid version";
+        } else if (!filename.endsWith(".bin")) {
+            fwUploadError = "file must be a .bin";
+        } else if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) {
+            fwUploadError = "flash initialization failed";
+            DBGF("[Portal] Firmware upload begin failed: %s\n", Update.errorString());
+        } else {
+            fwUploadStarted = true;
+            touch();
+        }
+    } else if (upload.status == UPLOAD_FILE_WRITE) {
+        if (fwUploadStarted && fwUploadError.length() == 0 &&
+            Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
+            fwUploadError = "flash write failed";
+            DBGF("[Portal] Firmware upload write failed: %s\n", Update.errorString());
+            Update.abort();
+            fwUploadStarted = false;
+        }
+    } else if (upload.status == UPLOAD_FILE_END) {
+        if (fwUploadStarted && fwUploadError.length() == 0) {
+            if (Update.end(true) && Update.isFinished()) {
+                fwUploadComplete = true;
+                DBGF("[Portal] Firmware image received: %u bytes\n", (unsigned)upload.totalSize);
+            } else {
+                fwUploadError = "flash finalization failed";
+                DBGF("[Portal] Firmware upload finalize failed: %s\n", Update.errorString());
+                Update.abort();
+            }
+            fwUploadStarted = false;
+        }
+    } else if (upload.status == UPLOAD_FILE_ABORTED) {
+        if (fwUploadStarted) Update.abort();
+        fwUploadStarted = false;
+        fwUploadComplete = false;
+        fwUploadError = "upload aborted";
+    }
+}
+
+void hFwUpload() {
+    if (!needAdmin()) return;
+    if (fwUploadError.length() != 0) {
+        sendErr(400, fwUploadError.c_str());
+        return;
+    }
+    if (!fwUploadComplete) {
+        sendErr(400, "incomplete firmware upload");
+        return;
+    }
+
+    Fota::setCurrentVersionManually(fwUploadVersion);
+    fwUploadComplete = false;
+    fwRestartRequested = true;
+    fwRestartAt = millis() + 500;
+    DBGF("[Portal] Firmware v%s installed; restarting.\n", fwUploadVersion.c_str());
+    sendOk(200, "{\"ok\":1}");
+}
+
 // ============================================================
 //  Part F — routes. WiFiManager calls this when it builds its web
 //  server, BEFORE adding its own routes, so ours win.
@@ -486,6 +576,7 @@ void registerRoutes() {
     srv().on("/api/admin/sensor", HTTP_POST, hSensorCfgPost);
     srv().on("/api/admin/fw",     HTTP_GET,  hFwGet);
     srv().on("/api/admin/fw/check", HTTP_POST, hFwCheck);
+    srv().on("/api/admin/fw/upload", HTTP_POST, hFwUpload, hFwUploadData);
     srv().on("/api/admin/reset",  HTTP_POST, hReset);
 
     for (const char *u : PROBE_ROUTES) srv().on(u, hProbe);
@@ -637,6 +728,10 @@ void loop() {
     if (resetRequested) {
         resetRequested = false;
         if (hooks.onResetAll) hooks.onResetAll();  // reboots
+    }
+    if (fwRestartRequested && (int32_t)(millis() - fwRestartAt) >= 0) {
+        fwRestartRequested = false;
+        ESP.restart();
     }
     if (exitRequested) {
         exitRequested = false;

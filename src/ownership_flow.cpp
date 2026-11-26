@@ -24,7 +24,7 @@ namespace OwnershipFlow {
 
 // Part A — MQTT
 namespace {
-    String topicStatus, topicAttributes;
+    String topicStatus, topicAttributes, topicFotaDeployRequest;
     bool mqttConnected = false;
 
     bool     wifiWasUp = false;
@@ -37,10 +37,24 @@ namespace {
         const String prefix = "v1/devices/" DEVICE_TOKEN "/";
         topicStatus = prefix + "status";
         topicAttributes = prefix + "attributes";
+        topicFotaDeployRequest = "v2/operators/devices/" + Fota::getBackendDeviceId() +
+                                 "/fota/deploy/request";
     }
 
-    void onMqttMessage(const String &, const String &) {
-        // The backend protocol currently documents no command or update-notice topics.
+    void onMqttMessage(const String &topic, const String &payload) {
+        if (topic != topicFotaDeployRequest) return;
+
+        JsonDocument request;
+        DeserializationError err = deserializeJson(request, payload);
+        if (err || !request["request_id"].is<const char *>() ||
+            !request["version"].is<const char *>()) {
+            DBGLN("[OwnershipFlow] Ignoring malformed FOTA deployment notification.");
+            return;
+        }
+
+        DBGF("[OwnershipFlow] FOTA deployment notification received for v%s.\n",
+             request["version"].as<const char *>());
+        Fota::requestUpdateCheck();
     }
 
     void publishAttributes() {
@@ -108,6 +122,9 @@ namespace {
         }
 
         MqttManager::publishBirth(topicStatus, "{\"status\":\"online\"}");
+        MqttManager::subscribe(topicFotaDeployRequest, 1);
+        DBGF("[OwnershipFlow] Subscribed to FOTA deployment notifications for device %s.\n",
+             Fota::getBackendDeviceId().c_str());
         mqttConnected = true;
         LedStates::setState(LedStates::State::CLOUD_CONFIRMED);
         publishAttributes();

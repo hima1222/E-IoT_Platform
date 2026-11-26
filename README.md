@@ -96,13 +96,24 @@ MQTT is unencrypted on port 1883 and FOTA uses plain HTTP by default, so
 do not treat those links as confidential.
 
 The admin portal's **Check for updates now** button queues an immediate
-device-side check. The current FOTA base URL is `http://206.189.145.41`;
-the backend must confirm that `FOTA_METADATA_PATH` is correct. The
-metadata service must serve
-`/api/firmware/latest?hw=<HW_ID>&deviceId=<device UUID>` and return JSON
-with `version`, `sha256` (64-character hex), `url`, and
-`hw_compatibility` (an array containing the device's `HW_ID`). Metadata
-and firmware may be fetched over HTTP or HTTPS.
+device-side deployment check. The firmware polls the controlled-deployment
+exchange at `POST /api/v1/fota/control/<device UUID>/exchange` every minute.
+Sync requests contain the device token, current version, and a unique request
+ID; the returned deployment command supplies its ID, version, SHA-256, and
+download URL. The device downloads with the `X-Device-Token` header and reports
+`ACKNOWLEDGED`, `DOWNLOADING`, `DOWNLOADED`, `VERIFIED`, `UPDATING`, then
+`UPDATED` after reboot through the same exchange endpoint.
+
+The device also subscribes to
+`v2/operators/devices/<device UUID>/fota/deploy/request` for prompt deployment
+checks; polling remains the fallback. The UUID in the backend deployment must
+match the backend device ID and the device token must be registered for that
+backend device. By default, the firmware uses its local UUID and `DEVICE_TOKEN`;
+set `FOTA_DEVICE_ID` and `FOTA_DEVICE_TOKEN` in `src/config.h` when the backend
+uses a separate FOTA identity. This project currently uses
+`http://206.189.145.41:5173` as its FOTA API base URL.
+Uploading a binary to the firmware repository alone does not deploy it; start
+a controlled deployment for the matching device in the dashboard.
 
 MQTT status and attributes use `v1/devices/<token>/status` and
 `v1/devices/<token>/attributes`. Telemetry uses the demonstrated HTTP

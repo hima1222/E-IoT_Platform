@@ -71,8 +71,9 @@
 // ---- Section 10 — FOTA ----
 #define HW_ID                   "esp32-devkit-v1"
 #define FOTA_BASE_URL           "http://your-fota-server.example.com"
-#define FOTA_METADATA_PATH      "/api/firmware/latest"
-#define FOTA_CHECK_INTERVAL_MS  (3UL * 60UL * 60UL * 1000UL)   // periodic check, every 3h
+#define FOTA_DEVICE_ID          ""       // optional backend device ID; blank uses the local UUID
+#define FOTA_DEVICE_TOKEN       ""       // optional FOTA token; blank reuses DEVICE_TOKEN
+#define FOTA_CHECK_INTERVAL_MS  (60UL * 1000UL)                // poll controlled deployments every minute
 #define FOTA_HTTP_TIMEOUT_MS    15000
 #define FOTA_TASK_STACK_WORDS   8192
 #define FOTA_TASK_PRIORITY      1
