@@ -26,12 +26,17 @@ namespace OwnershipFlow {
 namespace {
     String topicStatus, topicAttributes, topicFotaDeployRequest;
     bool mqttConnected = false;
+    bool onlineStatusPublished = false;
+    uint32_t lastStatusPublishMs = 0;
+    uint32_t lastStatusPublishAttemptMs = 0;
 
     bool     wifiWasUp = false;
     uint32_t wifiUpAt = 0;
     uint32_t lastReconnectAttempt = 0;
     constexpr uint32_t RECONNECT_INTERVAL_MS = 5000;
     constexpr uint32_t MQTT_SETTLE_MS = 1000;   // let the WiFi link settle before MQTT (avoids lwmqtt error -5)
+    constexpr uint32_t STATUS_INTERVAL_MS = 30000;
+    constexpr uint32_t STATUS_RETRY_INTERVAL_MS = 5000;
 
     void buildTopics() {
         const String prefix = "v1/devices/" DEVICE_TOKEN "/";
@@ -121,7 +126,13 @@ namespace {
             return false;
         }
 
-        MqttManager::publishBirth(topicStatus, "{\"status\":\"online\"}");
+        lastStatusPublishAttemptMs = millis();
+        onlineStatusPublished = MqttManager::publishBirth(topicStatus, "{\"status\":\"online\"}");
+        if (onlineStatusPublished) {
+            lastStatusPublishMs = lastStatusPublishAttemptMs;
+        } else {
+            DBGLN("[OwnershipFlow] Initial online status publish failed.");
+        }
         MqttManager::subscribe(topicFotaDeployRequest, 1);
         DBGF("[OwnershipFlow] Subscribed to FOTA deployment notifications for device %s.\n",
              Fota::getBackendDeviceId().c_str());
@@ -133,6 +144,7 @@ namespace {
 
     void markMqttDown() {
         mqttConnected = false;
+        onlineStatusPublished = false;
         LedStates::setState(LedStates::State::CLOUD_DISCONNECTED);
     }
 
@@ -203,6 +215,20 @@ void loop() {
     if (!MqttManager::isConnected()) {
         markMqttDown();
         return;
+    }
+
+    uint32_t now = millis();
+    if ((!onlineStatusPublished &&
+         now - lastStatusPublishAttemptMs >= STATUS_RETRY_INTERVAL_MS) ||
+        (onlineStatusPublished &&
+         now - lastStatusPublishMs >= STATUS_INTERVAL_MS)) {
+        lastStatusPublishAttemptMs = now;
+        onlineStatusPublished = MqttManager::publishBirth(topicStatus, "{\"status\":\"online\"}");
+        if (onlineStatusPublished) {
+            lastStatusPublishMs = now;
+        } else {
+            DBGLN("[OwnershipFlow] Online status heartbeat publish failed; will retry.");
+        }
     }
 }
 

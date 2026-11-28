@@ -33,7 +33,7 @@ bool connect(const String &clientId);
 // Publishes a birth message — a small wrapper around publish() with
 // retained=true, qos=1, so every section that connects doesn't have
 // to remember those defaults itself.
-void publishBirth(const String &topic, const String &payload);
+bool publishBirth(const String &topic, const String &payload);
 
 // qos: 0, 1, or 2 — all three are supported by the underlying client.
 bool publish(const String &topic, const String &payload, bool retained, uint8_t qos);

@@ -23,7 +23,9 @@ namespace {
         doc["sensor4"] = random(0, 4096) / 100.0;
         doc["sensor5"] = random(0, 4096);
         doc["actuator"] = ActuatorControl::isOn() ? 1 : 0;
-        doc["rssi"] = WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0;
+        bool wifiConnected = WiFi.status() == WL_CONNECTED;
+        doc["wifi_ssid"] = wifiConnected ? WiFi.SSID() : "";
+        doc["rssi"] = wifiConnected ? WiFi.RSSI() : 0;
 
         String out;
         serializeJson(doc, out);
@@ -69,6 +71,7 @@ void loop() {
 
     http.addHeader("Content-Type", "application/json");
     http.addHeader("X-Device-Token", DEVICE_TOKEN);
+    DBGF("[SensorData] Sending telemetry: %s\n", payload.c_str());
     int status = http.POST(payload);
     http.end();
     if (status >= 200 && status < 300) {

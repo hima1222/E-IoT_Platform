@@ -116,11 +116,14 @@ Uploading a binary to the firmware repository alone does not deploy it; start
 a controlled deployment for the matching device in the dashboard.
 
 MQTT status and attributes use `v1/devices/<token>/status` and
-`v1/devices/<token>/attributes`. Telemetry uses the demonstrated HTTP
+`v1/devices/<token>/attributes`. Online status is retained and refreshed every
+30 seconds; the retained offline Last Will is published by the broker after an
+unexpected disconnect. Telemetry uses the demonstrated HTTP
 ingestion endpoint `http://206.189.145.41:5173/api/v1/telemetry` with
-the `X-Device-Token` header. The flat numeric payload contains `sensor1`
-through `sensor5`, `actuator`, and `rssi`. Sensor values remain dummy
-samples until the hardware channel pin/type/ranges are supplied. The
+the `X-Device-Token` header. The payload contains `sensor1` through
+`sensor5`, `actuator`, `wifi_ssid`, and `rssi` (Wi-Fi signal strength in
+dBm; `0` when disconnected). Sensor values remain dummy samples until the
+hardware channel pin/type/ranges are supplied. The
 backend has not documented an actuator-command topic, so remote MQTT
 actuation is not enabled.
 

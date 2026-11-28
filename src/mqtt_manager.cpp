@@ -76,8 +76,8 @@ bool connect(const String &clientId) {
     return true;
 }
 
-void publishBirth(const String &topic, const String &payload) {
-    publish(topic, payload, /*retained=*/true, /*qos=*/1);
+bool publishBirth(const String &topic, const String &payload) {
+    return publish(topic, payload, /*retained=*/true, /*qos=*/1);
 }
 
 bool publish(const String &topic, const String &payload, bool retained, uint8_t qos) {
