@@ -63,6 +63,10 @@ struct Net { char ssid[SSID_MAX_LEN + 1]; int8_t rssi; };
 Net     nets[PORTAL_NET_MAX];
 uint8_t netCount = 0;
 bool    scanning = false;
+bool    scanFinished = false;
+bool    scanFailed = false;
+bool    scanReconnectPaused = false;
+bool    scanAutoReconnect = true;
 
 char devName[12];                 // "SD-8D28"
 char devMac[18];                  // "EC:94:CB:50:8D:28", cached once
@@ -265,6 +269,28 @@ void collectScan(int n) {
     }
 }
 
+void pauseStaReconnectForScan() {
+    if (WiFi.status() == WL_CONNECTED) return;
+
+    scanAutoReconnect = WiFi.getAutoReconnect();
+    WiFi.setAutoReconnect(false);
+    scanReconnectPaused = true;
+    if (!WiFi.disconnect(false, false)) {
+        DBGLN("[Portal] STA disconnect before WiFi scan did not complete.");
+    }
+    delay(100);
+}
+
+void resumeStaReconnectAfterScan() {
+    if (!scanReconnectPaused) return;
+
+    WiFi.setAutoReconnect(scanAutoReconnect);
+    scanReconnectPaused = false;
+    if (scanAutoReconnect && wm.getWiFiIsSaved() && WiFi.status() != WL_CONNECTED) {
+        WiFi.reconnect();
+    }
+}
+
 // Async scan so the page never blocks: the page re-asks while "scanning" is true.
 void hNetworks() {
     bool refresh = srv().hasArg("refresh");
@@ -273,15 +299,39 @@ void hNetworks() {
         collectScan(n);
         WiFi.scanDelete();
         scanning = false;
+        scanFinished = true;
+        scanFailed = false;
+        resumeStaReconnectAfterScan();
     } else if (n == WIFI_SCAN_RUNNING) {
         scanning = true;
-    } else if (refresh || netCount == 0) {
-        WiFi.scanNetworks(true);
-        scanning = true;
-        DBGLN("[Portal] WiFi scan started.");
+    } else if (scanning) {
+        scanning = false;
+        scanFinished = true;
+        scanFailed = true;
+        resumeStaReconnectAfterScan();
+        DBGLN("[Portal] WiFi scan failed or timed out.");
+    } else if (refresh || (!scanFinished && netCount == 0)) {
+        pauseStaReconnectForScan();
+        int started = WiFi.scanNetworks(true);
+        scanFinished = started != WIFI_SCAN_RUNNING;
+        scanning = started == WIFI_SCAN_RUNNING;
+        scanFailed = started == WIFI_SCAN_FAILED;
+        if (started >= 0) {
+            collectScan(started);
+            WiFi.scanDelete();
+            scanFinished = true;
+            resumeStaReconnectAfterScan();
+        }
+        if (scanFailed) {
+            DBGLN("[Portal] WiFi scan failed to start.");
+            resumeStaReconnectAfterScan();
+        } else {
+            DBGLN("[Portal] WiFi scan started.");
+        }
     }
     JsonDocument d;
     d["scanning"] = scanning;
+    d["scanFailed"] = scanFailed;
     JsonArray a = d["list"].to<JsonArray>();
     for (uint8_t i = 0; i < netCount; i++) {
         JsonObject o = a.add<JsonObject>();
@@ -592,6 +642,8 @@ void startRuntime() {            // the AP is up: reset per-session state, tell 
     snprintf(apUrl, sizeof(apUrl), "http://%u.%u.%u.%u/", ip[0], ip[1], ip[2], ip[3]);
     adminLoggedIn = false;
     scanning = false;
+    scanFinished = false;
+    scanFailed = false;
     netCount = 0;
     touch();
     DBGF("[Portal] AP up: ssid=\"%s\" ip=%s  System Admin=%s\n", AP_SSID,
@@ -609,6 +661,7 @@ void runWifiConnect() {
     strlcpy(prevPass, wm.getWiFiPass(true).c_str(), sizeof(prevPass));
 
     DBGF("[Portal] Connecting to \"%s\"...\n", pendSsid);
+    wm.setCleanConnect(true);
     uint8_t res = wm.connectWifi(pendSsid, pendPass, true);
 
     if (res == WL_CONNECTED) {
@@ -666,6 +719,7 @@ void closeAp(const char *reason) {
     if (!active) return;
     DBGF("[Portal] Closing AP (%s).\n", reason);
     wm.stopConfigPortal();                        // frees server + DNS, AP off, STA kept
+    resumeStaReconnectAfterScan();
     WiFi.scanDelete();                            // free any scan result still held
     netCount = 0;
     active = false;

@@ -54,7 +54,7 @@
 #define GPIO_ACTUATOR_PIN  26                        // Section 8 actuator pin
 
 // ---- Section 4/5 — shared provisioning button (short/long/very-long press) ----
-#define BUTTON_PIN                 0     // TODO: your actual GPIO
+#define BUTTON_PIN                 0     // ESP32 DevKit BOOT button (active-low); adjust for your board
 #define BUTTON_DEBOUNCE_MS         50
 #define BUTTON_LONG_PRESS_MS       3000   // held this long -> soft reset (Section 5)
 #define BUTTON_VERY_LONG_PRESS_MS  8000   // held this long -> hard reset (Section 5)

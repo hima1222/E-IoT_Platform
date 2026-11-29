@@ -38,6 +38,7 @@ async function nets(refresh){
     s.innerHTML='<option value="">Select a network…</option>'+j.list.map(n=>`<option value="${n.s.replace(/"/g,'&quot;')}">${n.s.replace(/</g,'&lt;')} (${n.r} dBm)</option>`).join('');
   }
   if(j.scanning)setTimeout(()=>nets(false),2000);
+  else if(j.scanFailed)s.innerHTML='<option value="">Scan failed — tap Rescan networks</option>';
   else if(!(j.list&&j.list.length))s.innerHTML='<option value="">No networks found</option>';
 }
 $('nets').onchange=()=>{if($('nets').value)$('ssid').value=$('nets').value};
